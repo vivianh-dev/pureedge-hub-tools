@@ -42,7 +42,9 @@ are logged at startup and every 30 seconds, not on each frame of a fade.
 
 The database is read at startup. Restart this service after changing room
 assignments. The vendor web/controller service remains disabled because
-it would compete for the serial adapter and send the old mapping. Other
+it would compete for the serial adapter and send the old mapping. It is
+also masked to prevent vendor restart requests from displacing the new
+service. Other
 vendor functions in that service are unavailable while it is stopped.
 
 ## Build and verify
@@ -76,6 +78,7 @@ raw channel values, mode and actual `setPilot` payload. A UDP send alone
 does not establish fixture acceptance: read `getPilot` and have someone
 on-site verify the light when exercising RGB, CCT, brightness and blackout.
 
-Rollback on the Pi: disable and stop `uwgb-dmx-wiz.service`, then enable and
+Rollback on the Pi: disable and stop `uwgb-dmx-wiz.service`, unmask
+`zpds.service`, then enable and
 start `zpds.service`. The original vendor files and database are unchanged.
 The vendor service uses its old mapping when restored.

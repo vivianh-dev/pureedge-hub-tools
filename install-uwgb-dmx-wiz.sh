@@ -13,6 +13,7 @@ install -m 755 "$binary" /usr/local/bin/uwgb-dmx-wiz
 install -m 644 "$script_dir/uwgb-dmx-wiz.service" /etc/systemd/system/uwgb-dmx-wiz.service
 systemctl daemon-reload
 systemctl disable --now zpds.service
+systemctl mask zpds.service
 systemctl enable uwgb-dmx-wiz.service
 systemctl restart uwgb-dmx-wiz.service
 systemctl is-active --quiet uwgb-dmx-wiz.service
