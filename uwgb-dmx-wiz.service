@@ -1,0 +1,17 @@
+[Unit]
+Description=UWGB DMX to WiZ with RGB/CCT last-change priority
+Wants=network-online.target
+After=network-online.target
+Conflicts=zpds.service
+
+[Service]
+Type=simple
+User=pi
+Group=pi
+SupplementaryGroups=dialout
+ExecStart=/usr/local/bin/uwgb-dmx-wiz
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
