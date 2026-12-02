@@ -23,8 +23,11 @@ RGB commands clear the warm/cool channels. No inversion is applied.
 The reader uses 250000 baud, 8N2, Linux break/parity marking, and requires a
 complete 512-channel frame with start code zero. Error-marked, partial and
 oversized frames are discarded. It follows every valid frame to preserve
-change order, then coalesces outgoing commands to at most ten per second
-per fixture. It refreshes the selected state every five seconds.
+change order, then coalesces outgoing commands with a fair, rotating limit
+of 100 lighting packets per second per hub, with at least 10 ms between
+write attempts. A full 42-fixture update takes roughly half a second or
+longer; unchanged fixtures consume no change traffic. It refreshes
+the selected state every five seconds within the same shared packet budget.
 
 Fixture addresses are discovered with `getSystemConfig` on the existing
 UWGB LAN, broadcast `10.100.79.255`, every 30 seconds. Recorded addresses

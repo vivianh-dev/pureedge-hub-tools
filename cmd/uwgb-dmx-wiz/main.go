@@ -162,7 +162,7 @@ func run() error {
 			})
 		}
 	}()
-	sendTick := time.NewTicker(100 * time.Millisecond)
+	sendTick := time.NewTicker(10 * time.Millisecond)
 	defer sendTick.Stop()
 	discoveryTick := time.NewTicker(30 * time.Second)
 	defer discoveryTick.Stop()
@@ -171,6 +171,14 @@ func run() error {
 	lastSent := map[string][]byte{}
 	lastTime := map[string]time.Time{}
 	var frameCount uint64
+	var targets []struct{ room, fixture int }
+	for i := range rooms {
+		for j := range rooms[i].Fixtures {
+			targets = append(targets, struct{ room, fixture int }{i, j})
+		}
+	}
+	nextTarget := 0
+	var lastAttempt time.Time
 	log.Printf("started revision=%s rooms=%d dry_run=%t mapping=RGB,intensity,CCT startup=CCT tie=keep-current", version, len(rooms), *dryRun)
 	for {
 		select {
@@ -190,28 +198,33 @@ func run() error {
 					}
 				}
 			}
-		case now := <-sendTick.C:
-			if network == nil {
+		case <-sendTick.C:
+			if network == nil || time.Since(lastAttempt) < 10*time.Millisecond {
 				continue
 			}
-			for _, r := range rooms {
+			now := time.Now()
+			for checked := 0; checked < len(targets); checked++ {
+				target := targets[nextTarget]
+				nextTarget = (nextTarget + 1) % len(targets)
+				r := rooms[target.room]
 				if len(r.desired) == 0 {
 					continue
 				}
-				for _, f := range r.Fixtures {
-					if bytes.Equal(lastSent[f.MAC], r.desired) && now.Sub(lastTime[f.MAC]) < 5*time.Second {
-						continue
-					}
-					ip := network.address(f.MAC, now)
-					if ip == nil {
-						continue
-					}
-					if _, err := network.conn.WriteToUDP(r.desired, &net.UDPAddr{IP: ip, Port: 38899}); err != nil {
-						log.Printf("send fixture=%s: %v", f.MAC, err)
-						continue
-					}
+				f := r.Fixtures[target.fixture]
+				if bytes.Equal(lastSent[f.MAC], r.desired) && now.Sub(lastTime[f.MAC]) < 5*time.Second {
+					continue
+				}
+				ip := network.address(f.MAC, now)
+				if ip == nil {
+					continue
+				}
+				lastAttempt = time.Now()
+				if _, err := network.conn.WriteToUDP(r.desired, &net.UDPAddr{IP: ip, Port: 38899}); err != nil {
+					log.Printf("send fixture=%s: %v", f.MAC, err)
+				} else {
 					lastSent[f.MAC], lastTime[f.MAC] = r.desired, now
 				}
+				break
 			}
 		case <-discoveryTick.C:
 			if network != nil {
